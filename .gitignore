@@ -1,0 +1,36 @@
+*.log
+.DS_Store
+.env
+.env.backup
+.env.production
+.phpactor.json
+.phpunit.result.cache
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+/auth.json
+# Server-only: cPanel handler + rewrite into ./public, and SSL validation files
+/.htaccess
+/.well-known
+# This install's host, paths, and mailbox import. Never publish.
+/deploy/host.env
+/docs/PRIVATE_OPERATIONS.md
+/scripts/private/
+__pycache__/
+*.pyc
+/node_modules
+/public/build
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+_ide_helper.php
+Homestead.json
+Homestead.yaml
+Thumbs.db

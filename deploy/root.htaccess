@@ -1,0 +1,21 @@
+# Root .htaccess for a host whose document root is the application directory
+# (a cPanel subdomain often works this way). Append this BELOW the host's
+# PHP handler block. Do not replace that block.
+# Replace nexus.example.com with your HTTPS hostname before use.
+
+# BEGIN SAYA Nexus
+Options -Indexes
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
+    RewriteRule ^ https://nexus.example.com%{REQUEST_URI} [R=301,L]
+    RewriteRule ^\.well-known/acme-challenge/ - [L]
+    RewriteCond %{REQUEST_URI} ^(.+)/$
+    RewriteRule ^ https://nexus.example.com%1 [R=301,L]
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
+# END SAYA Nexus

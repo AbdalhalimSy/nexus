@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SAYA Nexus — Nexus Rings variations</title>
+<style>
+    @font-face { font-family: 'Instrument Serif'; src: url('../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2') format('woff2'); }
+    @font-face { font-family: 'Instrument Serif'; font-style: italic; src: url('../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2') format('woff2'); }
+    @font-face { font-family: 'Geist Mono'; src: url('../../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2') format('woff2'); }
+    :root {
+        --dark-bg: oklch(0.17 0.008 60); --dark-fg: oklch(0.93 0.01 80); --dark-brass: oklch(0.79 0.13 72); --dark-muted: oklch(0.62 0.015 70);
+        --light-bg: oklch(0.975 0.006 85); --light-fg: oklch(0.2 0.012 60); --light-brass: oklch(0.56 0.12 62); --light-muted: oklch(0.5 0.015 70);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px; background: oklch(0.13 0.006 60); font-family: 'Geist Mono', ui-monospace, monospace; color: var(--dark-fg); }
+    h1 { font: 400 30px 'Instrument Serif', serif; margin: 0 0 4px; }
+    .sub { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--dark-muted); margin-bottom: 22px; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    .card { border: 1px solid oklch(0.3 0.01 60); border-radius: 12px; overflow: hidden; }
+    .label { display: flex; flex-direction: column; gap: 3px; padding: 10px 14px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--dark-muted); background: oklch(0.15 0.007 60); }
+    .label b { font: 400 20px 'Instrument Serif', serif; letter-spacing: 0; text-transform: none; color: var(--dark-fg); }
+    .half { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: center; padding: 18px 16px; }
+    .dark { background: var(--dark-bg); color: var(--dark-fg); --brass: var(--dark-brass); --muted: var(--dark-muted); }
+    .light { background: var(--light-bg); color: var(--light-fg); --brass: var(--light-brass); --muted: var(--light-muted); }
+    .mark { width: 96px; height: 96px; color: var(--brass); }
+    .lockup { display: flex; align-items: center; gap: 10px; }
+    .lockup svg { width: 34px; height: 34px; color: var(--brass); flex: none; }
+    .word { font: 400 22px/1 'Instrument Serif', serif; }
+    .tag { font-size: 8.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+    .small { display: flex; gap: 10px; align-items: center; margin-top: 12px; color: var(--brass); }
+    .small svg:nth-child(1) { width: 32px; height: 32px; } .small svg:nth-child(2) { width: 20px; height: 20px; } .small svg:nth-child(3) { width: 16px; height: 16px; }
+</style>
+</head>
+<body>
+<h1>Nexus Rings — variations</h1>
+<div class="sub">Pick a letter · each shown dark / light · large, lockup, 32 / 20 / 16 px</div>
+<div class="grid" id="grid"></div>
+
+<template id="marks">
+    <svg data-id="D1" data-name="Original" data-idea="Current pick: outline rings, solid brass lens" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5">
+        <circle cx="24" cy="32" r="16"/><circle cx="40" cy="32" r="16"/>
+        <path d="M32 18.14A16 16 0 0 1 32 45.86 16 16 0 0 1 32 18.14Z" fill="currentColor" stroke="none"/>
+    </svg>
+    <svg data-id="D2" data-name="Bold" data-idea="Heavier strokes: reads better at 16 px and in print" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5.5">
+        <circle cx="24" cy="32" r="15"/><circle cx="40" cy="32" r="15"/>
+        <path d="M32 19.32A15 15 0 0 1 32 44.68 15 15 0 0 1 32 19.32Z" fill="currentColor" stroke="none"/>
+    </svg>
+    <svg data-id="D3" data-name="Woven" data-idea="Rings interlock over/under, like two links of a chain" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4">
+        <mask id="wvR" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><path d="M8 32A16 16 0 0 1 40 32" stroke="#000" stroke-width="10"/></mask>
+        <mask id="wvL" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><path d="M56 32A16 16 0 0 1 24 32" stroke="#000" stroke-width="10"/></mask>
+        <circle cx="24" cy="32" r="16" mask="url(#wvL)"/><circle cx="40" cy="32" r="16" mask="url(#wvR)"/>
+    </svg>
+    <svg data-id="D4" data-name="Solid Knockout" data-idea="Two solid discs; the meeting point is cut out as negative space" viewBox="0 0 64 64">
+        <path fill="currentColor" fill-rule="evenodd" d="M7 32a17 17 0 1 0 34 0a17 17 0 1 0-34 0ZM23 32a17 17 0 1 0 34 0a17 17 0 1 0-34 0Z"/>
+    </svg>
+    <svg data-id="D5" data-name="Two-tone" data-idea="Mail (soft ring) meets agents (strong ring); the lens is where you decide" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5">
+        <circle cx="24" cy="32" r="16" stroke-opacity=".4"/><circle cx="40" cy="32" r="16"/>
+        <path d="M32 18.14A16 16 0 0 1 32 45.86 16 16 0 0 1 32 18.14Z" fill="currentColor" stroke="none"/>
+    </svg>
+    <svg data-id="D6" data-name="Signal" data-idea="Original plus the live signal dot from the old brand" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5">
+        <circle cx="23" cy="34" r="15"/><circle cx="38" cy="34" r="15"/>
+        <path d="M30.5 21.01A15 15 0 0 1 30.5 46.99 15 15 0 0 1 30.5 21.01Z" fill="currentColor" stroke="none"/>
+        <circle cx="52" cy="13" r="5" fill="currentColor" stroke="none"/>
+    </svg>
+    <svg data-id="D7" data-name="Vesica" data-idea="The lens takes centre stage; the rings become a light frame" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="24" cy="32" r="18" stroke-opacity=".45"/><circle cx="40" cy="32" r="18" stroke-opacity=".45"/>
+        <path d="M32 15.88A18 18 0 0 1 32 48.12 18 18 0 0 1 32 15.88Z" fill="currentColor" stroke="none"/>
+    </svg>
+    <svg data-id="D8" data-name="App Tile" data-idea="Badge version for favicon, PWA and app icons" viewBox="0 0 64 64" fill="none">
+        <rect width="64" height="64" rx="15" fill="currentColor"/>
+        <g style="stroke: var(--tile-ink); fill: none" stroke-width="4"><circle cx="25" cy="32" r="13.5"/><circle cx="39" cy="32" r="13.5"/></g>
+        <path d="M32 20.46A13.5 13.5 0 0 1 32 43.54 13.5 13.5 0 0 1 32 20.46Z" style="fill: var(--tile-ink)"/>
+    </svg>
+</template>
+
+<script>
+    const marks = [...document.getElementById('marks').content.querySelectorAll('svg')];
+    const grid = document.getElementById('grid');
+    for (const svg of marks) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        const half = (theme) => {
+            const el = document.createElement('div');
+            el.className = 'half ' + theme;
+            el.style.setProperty('--tile-ink', theme === 'dark' ? 'oklch(0.17 0.008 60)' : 'oklch(0.975 0.006 85)');
+            el.style.setProperty('--seal-ink', theme === 'dark' ? 'oklch(0.17 0.008 60)' : 'oklch(0.975 0.006 85)');
+            const big = svg.cloneNode(true); big.classList.add('mark');
+            const right = document.createElement('div');
+            const lock = document.createElement('div'); lock.className = 'lockup';
+            lock.append(svg.cloneNode(true));
+            lock.insertAdjacentHTML('beforeend', '<div><div class="word">SAYA Nexus</div><div class="tag">Personal AI Connectivity Hub</div></div>');
+            const small = document.createElement('div'); small.className = 'small';
+            small.append(svg.cloneNode(true), svg.cloneNode(true), svg.cloneNode(true));
+            right.append(lock, small);
+            el.append(big, right);
+            return el;
+        };
+        card.insertAdjacentHTML('beforeend', `<div class="label"><span><b>${svg.dataset.id} — ${svg.dataset.name}</b></span><span>${svg.dataset.idea}</span></div>`);
+        card.append(half('dark'), half('light'));
+        grid.append(card);
+    }
+</script>
+</body>
+</html>

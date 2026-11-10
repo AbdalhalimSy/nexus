@@ -1,0 +1,146 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\SendRequest;
+use App\Services\Approvals\ImmutablePayloadException;
+use App\Services\Email\SmtpSender;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+/**
+ * The SMTP layer is always mocked: these tests never open a network connection or send mail.
+ */
+class SendApprovalTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function setUpAgentRequest(array $abilities = ['can_read', 'can_request_send']): array
+    {
+        [$agent, $token] = $this->agentWithToken();
+        $account = $this->account();
+        $this->grant($agent, $account, $abilities);
+
+        $response = $this->mcpCall($token, 'request_email_send', [
+            'account_id' => $account->uuid,
+            'to' => ['Recipient <recipient@example.net>'],
+            'subject' => 'Quarterly report',
+            'body_text' => 'Please find the summary below.',
+            'idempotency_key' => 'req-0001-abcdef',
+        ])->assertOk()->assertJsonPath('result.isError', false);
+
+        return [$agent, $token, $account, SendRequest::where('uuid', $response->json('result.structuredContent.request_id'))->firstOrFail()];
+    }
+
+    private function mockSmtp(array $result, int $times = 1): void
+    {
+        $this->mock(SmtpSender::class, fn ($m) => $m->shouldReceive('send')->times($times)->andReturn($result));
+    }
+
+    public function test_agent_request_is_pending_and_cannot_send_itself(): void
+    {
+        $this->mockSmtp([], 0);
+        [, $token, , $request] = $this->setUpAgentRequest(['can_read', 'can_request_send', 'can_execute_approved_send']);
+
+        $this->assertSame('pending', $request->status);
+        $this->mcpCall($token, 'send_approved_email', ['request_id' => $request->uuid])->assertJsonPath('result.isError', true);
+        $this->assertSame('pending', $request->refresh()->status);
+    }
+
+    public function test_idempotent_replay_and_conflicting_reuse(): void
+    {
+        [, $token, $account, $request] = $this->setUpAgentRequest();
+        $args = ['account_id' => $account->uuid, 'to' => ['Recipient <recipient@example.net>'], 'subject' => 'Quarterly report', 'body_text' => 'Please find the summary below.', 'idempotency_key' => 'req-0001-abcdef'];
+
+        $this->mcpCall($token, 'request_email_send', $args)
+            ->assertJsonPath('result.structuredContent.request_id', $request->uuid)
+            ->assertJsonPath('result.structuredContent.replayed', true);
+
+        $this->mcpCall($token, 'request_email_send', ['subject' => 'Different'] + $args)->assertJsonPath('result.isError', true);
+        $this->assertDatabaseCount('send_requests', 1);
+    }
+
+    public function test_owner_must_approve_the_exact_payload_hash(): void
+    {
+        [, , , $request] = $this->setUpAgentRequest();
+        $this->actingAs($this->owner());
+
+        $this->postJson("/api/approvals/{$request->uuid}/approve", ['payload_hash' => str_repeat('0', 64), 'send_now' => false])->assertStatus(422);
+        $this->assertSame('pending', $request->refresh()->status);
+
+        $this->postJson("/api/approvals/{$request->uuid}/approve", ['payload_hash' => $request->payload_hash, 'send_now' => false])
+            ->assertOk()->assertJsonPath('data.status', 'approved');
+        $this->assertSame($request->payload_hash, $request->refresh()->approved_payload_hash);
+
+        $this->postJson("/api/approvals/{$request->uuid}/approve", ['payload_hash' => $request->payload_hash])->assertStatus(422);
+    }
+
+    public function test_payload_is_immutable_once_requested(): void
+    {
+        [, , , $request] = $this->setUpAgentRequest();
+        $payload = $request->payload;
+        $payload['to'] = [['email' => 'attacker@evil.example', 'name' => null]];
+
+        $this->expectException(ImmutablePayloadException::class);
+        $request->payload = $payload;
+        $request->save();
+    }
+
+    public function test_approved_request_is_sent_exactly_once(): void
+    {
+        $this->mockSmtp(['outcome' => 'sent', 'smtp_response' => '250 OK queued', 'error' => null], 1);
+        [, $token, , $request] = $this->setUpAgentRequest(['can_read', 'can_request_send', 'can_execute_approved_send']);
+        $this->actingAs($this->owner());
+        $this->postJson("/api/approvals/{$request->uuid}/approve", ['payload_hash' => $request->payload_hash, 'send_now' => false])->assertOk();
+
+        $this->mcpCall($token, 'send_approved_email', ['request_id' => $request->uuid])
+            ->assertJsonPath('result.structuredContent.status', 'sent');
+
+        // Second agent call and an owner call must not trigger another SMTP send (mock allows exactly one).
+        $this->mcpCall($token, 'send_approved_email', ['request_id' => $request->uuid])->assertOk();
+        $this->postJson("/api/approvals/{$request->uuid}/send")->assertOk()->assertJsonPath('data.status', 'sent');
+
+        $this->assertSame('sent', $request->refresh()->status);
+        $this->assertDatabaseCount('send_attempts', 1);
+    }
+
+    public function test_uncertain_outcome_is_never_retried_automatically(): void
+    {
+        $this->mockSmtp(['outcome' => 'uncertain', 'smtp_response' => null, 'error' => 'Connection lost after DATA'], 1);
+        [, , , $request] = $this->setUpAgentRequest();
+        $this->actingAs($this->owner());
+
+        $this->postJson("/api/approvals/{$request->uuid}/approve", ['payload_hash' => $request->payload_hash, 'send_now' => true])->assertOk()
+            ->assertJsonPath('data.status', 'uncertain');
+
+        $this->postJson("/api/approvals/{$request->uuid}/send")->assertOk()->assertJsonPath('data.status', 'uncertain');
+        $this->postJson("/api/approvals/{$request->uuid}/rearm", ['confirm_not_delivered' => false])->assertStatus(422);
+        $this->assertSame('uncertain', $request->refresh()->status);
+
+        $this->postJson("/api/approvals/{$request->uuid}/rearm", ['confirm_not_delivered' => true])->assertOk()->assertJsonPath('data.status', 'approved');
+    }
+
+    public function test_rejected_request_cannot_be_sent(): void
+    {
+        $this->mockSmtp([], 0);
+        [, , , $request] = $this->setUpAgentRequest();
+        $this->actingAs($this->owner());
+
+        $this->postJson("/api/approvals/{$request->uuid}/reject", ['note' => 'No'])->assertOk()->assertJsonPath('data.status', 'rejected');
+        $this->postJson("/api/approvals/{$request->uuid}/approve", ['payload_hash' => $request->payload_hash])->assertStatus(422);
+        $this->postJson("/api/approvals/{$request->uuid}/send")->assertStatus(422);
+    }
+
+    public function test_message_id_is_unique_per_request_at_the_database_level(): void
+    {
+        [, , , $request] = $this->setUpAgentRequest();
+
+        $this->expectException(QueryException::class);
+        $copy = $request->replicate(['uuid', 'idempotency_key']);
+        $copy->uuid = (string) Str::uuid();
+        $copy->idempotency_key = 'other-key-123456';
+        $copy->save();
+    }
+}

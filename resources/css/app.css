@@ -1,0 +1,168 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/instrument-serif/400-italic.css';
+
+@source '../js/**/*.{ts,tsx}';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * SAYA Nexus — "control room" palette.
+ * Light: warm paper with ink + brass. Dark: deep warm charcoal with brass signal.
+ */
+:root {
+    --radius: 0.5rem;
+    --background: oklch(0.975 0.006 85);
+    --foreground: oklch(0.2 0.012 60);
+    --card: oklch(0.99 0.004 85);
+    --card-foreground: oklch(0.2 0.012 60);
+    --popover: oklch(0.99 0.004 85);
+    --popover-foreground: oklch(0.2 0.012 60);
+    --primary: oklch(0.56 0.12 62);
+    --primary-foreground: oklch(0.99 0.004 85);
+    --secondary: oklch(0.935 0.01 80);
+    --secondary-foreground: oklch(0.25 0.012 60);
+    --muted: oklch(0.94 0.008 80);
+    --muted-foreground: oklch(0.5 0.015 60);
+    --accent: oklch(0.93 0.025 75);
+    --accent-foreground: oklch(0.25 0.03 60);
+    --destructive: oklch(0.55 0.2 27);
+    --border: oklch(0.89 0.01 75);
+    --input: oklch(0.87 0.012 75);
+    --ring: oklch(0.62 0.12 62);
+    --success: oklch(0.55 0.12 150);
+    --warning: oklch(0.68 0.15 70);
+    --sidebar: oklch(0.955 0.009 82);
+    --grain-opacity: 0.035;
+}
+
+.dark {
+    --background: oklch(0.17 0.008 60);
+    --foreground: oklch(0.93 0.01 80);
+    --card: oklch(0.205 0.009 60);
+    --card-foreground: oklch(0.93 0.01 80);
+    --popover: oklch(0.21 0.009 60);
+    --popover-foreground: oklch(0.93 0.01 80);
+    --primary: oklch(0.79 0.13 72);
+    --primary-foreground: oklch(0.2 0.02 60);
+    --secondary: oklch(0.255 0.01 60);
+    --secondary-foreground: oklch(0.9 0.01 80);
+    --muted: oklch(0.24 0.009 60);
+    --muted-foreground: oklch(0.66 0.015 70);
+    --accent: oklch(0.28 0.025 65);
+    --accent-foreground: oklch(0.93 0.02 80);
+    --destructive: oklch(0.65 0.2 25);
+    --border: oklch(0.3 0.01 60);
+    --input: oklch(0.32 0.012 60);
+    --ring: oklch(0.72 0.12 72);
+    --success: oklch(0.72 0.14 150);
+    --warning: oklch(0.8 0.14 75);
+    --sidebar: oklch(0.15 0.008 60);
+    --grain-opacity: 0.05;
+}
+
+@theme inline {
+    --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+    --font-display: 'Instrument Serif', ui-serif, Georgia, serif;
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-sidebar: var(--sidebar);
+    --radius-sm: calc(var(--radius) * 0.75);
+    --radius-md: calc(var(--radius) * 0.875);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.5);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    html {
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+    }
+    body {
+        @apply bg-background text-foreground font-sans;
+        font-feature-settings: 'ss01', 'cv11';
+    }
+    /* Arabic: swap to a system Arabic stack until a bundled Arabic face is added. */
+    html[lang='ar'] body {
+        font-family: 'Geist Variable', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+    }
+}
+
+@layer components {
+    .font-display {
+        font-family: var(--font-display);
+        font-weight: 400;
+        letter-spacing: -0.01em;
+    }
+
+    /* Film-grain overlay for the app background. */
+    .grain::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        opacity: var(--grain-opacity);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Thin brass rule used under page headings. */
+    .rule-brass {
+        background: linear-gradient(to right, var(--primary), transparent 70%);
+        height: 1px;
+    }
+    [dir='rtl'] .rule-brass {
+        background: linear-gradient(to left, var(--primary), transparent 70%);
+    }
+
+    .signal-dot {
+        @apply inline-block size-2 rounded-full;
+        box-shadow: 0 0 0 3px color-mix(in oklch, currentColor 18%, transparent);
+    }
+
+    .rise {
+        animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    }
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rise {
+        animation: none;
+    }
+}
