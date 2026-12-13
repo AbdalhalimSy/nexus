@@ -1,5 +1,12 @@
 # SAYA Nexus
 
+[![CI](https://github.com/AbdalhalimSy/nexus/actions/workflows/ci.yml/badge.svg)](https://github.com/AbdalhalimSy/nexus/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/AbdalhalimSy/nexus?color=b07a2c)](https://github.com/AbdalhalimSy/nexus/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-b07a2c)](LICENSE)
+[![MCP](https://img.shields.io/badge/MCP-server-b07a2c)](https://modelcontextprotocol.io)
+
+**Let AI agents work in your inbox without giving them your password.**
+
 Self-hosted hub that connects your mailboxes to AI agents over the [Model Context Protocol](https://modelcontextprotocol.io), with explicit per-mailbox permissions and your approval on every outbound email.
 
 Each installation has one owner. There is no signup page. You create that owner from the command line, connect your own mailboxes, and issue a separate token for each agent.
@@ -8,15 +15,26 @@ Laravel 13 · React 19 · Tailwind/shadcn · MySQL or MariaDB · official PHP MC
 
 ![SAYA Nexus overview](docs/media/overview.png)
 
+## Try it in one command
+
+```bash
+git clone https://github.com/AbdalhalimSy/nexus.git && cd nexus
+docker compose -f docker/demo/compose.yaml up --build
+```
+
+Open <http://localhost:8080> and sign in as `maya@fernhill.studio` / `Fernhill-demo-2026`. The demo starts two fictional mailboxes and three agents that have already read mail, drafted replies and asked to send. Approve one and watch it go out. All mail stays inside a local test server and is never delivered. Stop with `Ctrl+C`; `docker compose -f docker/demo/compose.yaml down` removes everything. The demo is for trying the app, not for production.
+
 ## Why SAYA Nexus
 
 Giving an AI agent your email password, or a full-access OAuth grant, means trusting it with everything in your inbox and the power to send as you. SAYA Nexus sits in between:
 
 - **Nothing leaves without you.** Agents can draft and *request* a send. You see the exact message (recipients, headers, body, attachments) and approve it. The approval is bound to a hash of that payload, so the agent cannot change a word after you click.
 - **Least privilege, per mailbox.** Eight separate abilities (read, search, attachments, draft, request send, send approved, mark, move) and an optional folder allowlist for each agent and each mailbox. A new agent can see nothing.
-- **One hub, many agents.** Claude Desktop, Codex, Cursor or your own scripts (any MCP client that can send a bearer token) each get their own revocable token. Suspend one agent without touching the others.
+- **One hub, many agents.** Claude Desktop, Claude.ai, ChatGPT, Codex, Cursor or your own scripts each get their own revocable credential: a bearer token, or OAuth sign-in that you approve. Suspend one agent without touching the others.
 - **A record you can read.** Every tool call, denial, approval and send is logged with the agent, mailbox, IP and outcome. Secrets and message bodies are never written to the log.
 - **Your server, your data.** Mail is read live over IMAP. Nexus stores only drafts, send requests and the audit log. Credentials are encrypted at rest and never returned to the browser or to an agent. It runs on ordinary shared hosting.
+
+![How SAYA Nexus works: agents talk to Nexus, only Nexus talks to your mail](docs/media/how-it-works.png)
 
 ### Review and approve what an agent wants to send
 

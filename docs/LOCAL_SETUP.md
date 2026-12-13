@@ -2,6 +2,10 @@
 
 Tested on macOS with Laravel Herd (PHP 8.4), MySQL 9 and Node 22+. Any PHP 8.3+ with the extensions below works.
 
+## Just want to look around?
+
+`docker compose -f docker/demo/compose.yaml up --build` starts a throwaway demo with MySQL, a GreenMail test mail server and fictional data (see the README). The database and mailboxes reset on every start. The rest of this page is for a real local install.
+
 ## Requirements
 
 - PHP 8.3+ with `openssl`, `pdo_mysql`, `mbstring`, `intl`, `fileinfo`, `iconv`, `dom`, `sodium`, `curl`

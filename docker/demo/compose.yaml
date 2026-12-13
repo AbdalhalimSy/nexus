@@ -1,0 +1,81 @@
+# One-command demo of SAYA Nexus with fictional mailboxes and agents.
+#
+#   docker compose -f docker/demo/compose.yaml up --build
+#
+# Then open http://localhost:8080 and sign in as maya@fernhill.studio / Fernhill-demo-2026.
+# Everything is local and throwaway: mail goes to an in-memory GreenMail server and is
+# never delivered anywhere. Not a production setup.
+
+name: nexus-demo
+
+x-owner: &owner
+  NEXUS_DEMO_OWNER_NAME: Maya Rahman
+  NEXUS_DEMO_OWNER_EMAIL: maya@fernhill.studio
+  NEXUS_DEMO_OWNER_PASSWORD: Fernhill-demo-2026
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: nexus
+      MYSQL_USER: nexus
+      MYSQL_PASSWORD: nexus-demo
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    tmpfs: [/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-unexus", "-pnexus-demo"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  mail:
+    image: greenmail/standalone:2.1.17
+    networks:
+      default:
+        # A reserved .test name (RFC 2606): it never resolves outside this network.
+        aliases: [mail.fernhill.test]
+    environment:
+      GREENMAIL_OPTS: >-
+        -Dgreenmail.setup.test.smtp -Dgreenmail.setup.test.imap
+        -Dgreenmail.hostname=0.0.0.0
+        -Dgreenmail.users=maya:demo-pass@fernhill.studio,hello:demo-pass@fernhill.studio
+        -Dgreenmail.users.login=email
+
+  app:
+    build:
+      context: ../..
+      dockerfile: docker/demo/Dockerfile
+    depends_on:
+      db: { condition: service_healthy }
+      mail: { condition: service_started }
+    ports: ["127.0.0.1:8080:8000"]
+    environment:
+      <<: *owner
+      APP_ENV: local
+      APP_DEBUG: "false"
+      APP_URL: http://localhost:8080
+      LOG_CHANNEL: stderr
+      DB_HOST: db
+      DB_DATABASE: nexus
+      DB_USERNAME: nexus
+      DB_PASSWORD: nexus-demo
+      SESSION_SECURE_COOKIE: "false"
+      NEXUS_MCP_ALLOWED_HOSTS: localhost,127.0.0.1
+      # Demo only: lets the app reach the GreenMail container on its test ports.
+      NEXUS_ALLOW_PRIVATE_MAIL_HOSTS: "true"
+      NEXUS_DEV_MAIL_PORTS: "3143,3025"
+
+  # Fills the mailboxes, then drives the dashboard API and the MCP endpoint as three
+  # agents would, so every record in the demo is produced by the app itself.
+  seed:
+    image: python:3.13-alpine
+    depends_on:
+      app: { condition: service_healthy }
+    network_mode: service:app
+    volumes: ["./seed:/seed:ro"]
+    environment:
+      <<: *owner
+      NEXUS_URL: http://127.0.0.1:8000
+      MAIL_HOST: mail.fernhill.test
+    command: ["sh", "-c", "python -I /seed/seed_mail.py && python -I /seed/drive.py && echo && echo 'Demo ready: open http://localhost:8080 and sign in as maya@fernhill.studio / Fernhill-demo-2026'"]
+    restart: "no"
