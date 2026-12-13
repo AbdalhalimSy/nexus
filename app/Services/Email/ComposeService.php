@@ -3,6 +3,8 @@
 namespace App\Services\Email;
 
 use App\Models\EmailAccount;
+use App\Security\EmailHtmlSanitizer;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Symfony\Component\Mime\Address;
 use Throwable;
@@ -37,6 +39,12 @@ class ComposeService
         $subject = $this->header((string) ($input['subject'] ?? ''));
         $text = (string) ($input['body_text'] ?? $input['text'] ?? '');
         $html = isset($input['body_html']) && $input['body_html'] !== '' ? (string) $input['body_html'] : null;
+        if ($html !== null) {
+            // Sanitize before hashing: the approval screen and the SMTP send then use identical HTML,
+            // with no scripts, remote images or CSS fetches that the reviewer could not see.
+            $html = trim(app(EmailHtmlSanitizer::class)->sanitize($html));
+            $html = $html === '' ? null : $html;
+        }
         $inReplyTo = null;
         $references = null;
         $context = ['mode' => $mode];
@@ -175,12 +183,34 @@ class ComposeService
 
     private function quoteBlock(array $original): string
     {
-        $from = $original['from']['email'] ?? 'unknown sender';
-        $date = $original['date'] ?? '';
+        $from = $this->displayAddress($original['from'] ?? null) ?: 'unknown sender';
+        $date = $this->humanDate($original['date'] ?? null);
         $body = $this->formatter->truncate($original['text'] ?? '', 20_000)['text'];
         $quoted = implode("\n", array_map(fn ($line) => '> '.$line, explode("\n", str_replace("\r\n", "\n", $body))));
 
-        return "On {$date}, {$from} wrote:\n{$quoted}";
+        return ($date !== '' ? "On {$date}, {$from} wrote:" : "{$from} wrote:")."\n{$quoted}";
+    }
+
+    /** "Daniel Okafor <daniel@example.com>", or the bare address when there is no name. */
+    private function displayAddress(?array $address): string
+    {
+        $email = (string) ($address['email'] ?? '');
+        $name = trim((string) ($address['name'] ?? ''));
+
+        return $name !== '' && $email !== '' ? "{$name} <{$email}>" : $email;
+    }
+
+    /** The sender's local time in the format mail clients use: "Sun, Dec 13, 2026 at 5:28 AM". */
+    private function humanDate(?string $date): string
+    {
+        if (! $date) {
+            return '';
+        }
+        try {
+            return Carbon::parse($date)->format('D, M j, Y \\a\\t g:i A');
+        } catch (Throwable) {
+            return $date;
+        }
     }
 
     private function forwardBlock(array $original): string
@@ -189,8 +219,8 @@ class ComposeService
         $body = $this->formatter->truncate($original['text'] ?? '', 40_000)['text'];
 
         return "---------- Forwarded message ----------\n"
-            .'From: '.($original['from']['email'] ?? '')."\n"
-            .'Date: '.($original['date'] ?? '')."\n"
+            .'From: '.$this->displayAddress($original['from'] ?? null)."\n"
+            .'Date: '.$this->humanDate($original['date'] ?? null)."\n"
             .'Subject: '.($original['subject'] ?? '')."\n"
             .'To: '.$fmt($original['to'] ?? [])."\n\n"
             .$body;

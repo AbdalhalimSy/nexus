@@ -21,6 +21,7 @@ class HostGuardTest extends TestCase
         return [
             ['127.0.0.1'], ['10.1.2.3'], ['172.16.0.1'], ['192.168.1.1'], ['169.254.169.254'],
             ['100.64.0.1'], ['0.0.0.0'], ['::1'], ['fe80::1'], ['fc00::1'], ['::ffff:127.0.0.1'],
+            ['2002:7f00:1::1'], ['2001::1'], ['fec0::1'], ['::a9fe:a9fe'],
         ];
     }
 
@@ -71,5 +72,16 @@ class HostGuardTest extends TestCase
     {
         $this->expectException(UnsafeHostException::class);
         $this->guard()->resolve('imap.example.com', 22, [993, 143]);
+    }
+
+    public function test_dev_ports_are_only_added_when_private_hosts_are_allowed(): void
+    {
+        config(['nexus.mail.dev_ports' => [3143, 3025]]);
+
+        $this->assertNotContains(3143, $this->guard()->imapPorts());
+
+        config(['nexus.mail.allow_private_hosts' => true]);
+        $this->assertContains(3143, (new HostGuard)->imapPorts());
+        $this->assertContains(3025, (new HostGuard)->smtpPorts());
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
+use App\Models\AgentAccountPermission;
 use App\Models\EmailAccount;
 use App\Security\AuditLogger;
 use App\Security\HostGuard;
@@ -26,8 +27,8 @@ class AccountController extends Controller
     {
         return response()->json([
             'providers' => $registry->describe(),
-            'imap_ports' => config('nexus.mail.imap_ports'),
-            'smtp_ports' => config('nexus.mail.smtp_ports'),
+            'imap_ports' => $this->hostGuard->imapPorts(),
+            'smtp_ports' => $this->hostGuard->smtpPorts(),
             'allow_plaintext' => $this->hostGuard->allowPrivateHosts(),
         ]);
     }
@@ -50,7 +51,7 @@ class AccountController extends Controller
                     'id' => $p->agent->uuid,
                     'name' => $p->agent->name,
                     'status' => $p->agent->status,
-                    'abilities' => collect(\App\Models\AgentAccountPermission::ABILITIES)->filter(fn ($ab) => $p->{$ab})->values(),
+                    'abilities' => collect(AgentAccountPermission::ABILITIES)->filter(fn ($ab) => $p->{$ab})->values(),
                 ])->values(),
             ],
         ]);
@@ -104,7 +105,7 @@ class AccountController extends Controller
 
     public function destroy(Request $request, EmailAccount $account): JsonResponse
     {
-        $request->validate(['confirm' => ['required', 'in:'.$account->email_address]]);
+        $request->validate(['confirm' => ['required', Rule::in([$account->email_address])]]);
 
         if ($account->sendRequests()->exists()) {
             throw ValidationException::withMessages(['confirm' => 'This account has send history. Disconnect it instead to preserve the audit trail.']);
@@ -138,10 +139,10 @@ class AccountController extends Controller
         if ($isImap) {
             $rules += [
                 'imap_host' => [$req, 'string', 'max:253'],
-                'imap_port' => [$req, 'integer', Rule::in(config('nexus.mail.imap_ports'))],
+                'imap_port' => [$req, 'integer', Rule::in($this->hostGuard->imapPorts())],
                 'imap_encryption' => [$req, Rule::in($encryptions)],
                 'smtp_host' => [$req, 'string', 'max:253'],
-                'smtp_port' => [$req, 'integer', Rule::in(config('nexus.mail.smtp_ports'))],
+                'smtp_port' => [$req, 'integer', Rule::in($this->hostGuard->smtpPorts())],
                 'smtp_encryption' => [$req, Rule::in($encryptions)],
                 'username' => ['nullable', 'string', 'max:254'],
                 'password' => [$account ? 'nullable' : 'required', 'string', 'max:1000'],

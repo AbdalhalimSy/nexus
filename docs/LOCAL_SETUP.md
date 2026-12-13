@@ -48,7 +48,13 @@ To test without a real mailbox, run a local IMAP/SMTP server such as Mailpit (SM
 NEXUS_ALLOW_PRIVATE_MAIL_HOSTS=true
 ```
 
-This is honoured only when `APP_ENV` is not `production`. It permits loopback/private addresses and plaintext. **Never send to real recipients from development.** Point SMTP at a capture server like Mailpit.
+This is honoured only when `APP_ENV` is not `production`. It permits loopback/private addresses and plaintext (choose encryption "none" for the account). If your test server listens on non-standard ports, list them too, for example for [GreenMail](https://greenmail-mail-test.github.io/greenmail/) on its default test ports:
+
+```
+NEXUS_DEV_MAIL_PORTS=3143,3025
+```
+
+Use the IP literal `127.0.0.1` (or `localhost`) as the host. **Never send to real recipients from development.** Point SMTP at a capture server like Mailpit.
 
 To add several IMAP mailboxes at once, put one address per line in a file and run:
 

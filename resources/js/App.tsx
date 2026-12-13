@@ -22,6 +22,7 @@ const ApprovalsPage = lazy(() => import('@/pages/Approvals'));
 const ApprovalDetailPage = lazy(() => import('@/pages/ApprovalDetail'));
 const AuditPage = lazy(() => import('@/pages/Audit'));
 const SettingsPage = lazy(() => import('@/pages/Settings'));
+const ConnectPage = lazy(() => import('@/pages/Connect'));
 
 const queryClient = new QueryClient({
     defaultOptions: {
@@ -36,7 +37,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
     const { me, loading } = useAuth();
     const location = useLocation();
     if (loading) return <div className="grid min-h-screen place-items-center"><Loading /></div>;
-    if (!me?.authenticated) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    if (!me?.authenticated) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
     return <>{children}</>;
 }
 
@@ -56,6 +57,7 @@ export function App() {
                                 <Suspense fallback={<div className="p-10"><Loading /></div>}>
                                     <Routes>
                                         <Route path="/login" element={<LoginPage />} />
+                                        <Route path="/connect/:id" element={<RequireAuth><ConnectPage /></RequireAuth>} />
                                         <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
                                             <Route index element={<OverviewPage />} />
                                             <Route path="accounts" element={<AccountsPage />} />

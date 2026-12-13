@@ -34,7 +34,7 @@ class SmtpSender
         }
 
         try {
-            $endpoint = $this->hostGuard->resolve($settings->host, $settings->port, config('nexus.mail.smtp_ports'));
+            $endpoint = $this->hostGuard->resolve($settings->host, $settings->port, $this->hostGuard->smtpPorts());
         } catch (UnsafeHostException $e) {
             throw new MailOperationException($e->getMessage());
         }
@@ -48,6 +48,10 @@ class SmtpSender
         $transport->setPassword($settings->secret);
         $transport->setLocalDomain(parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'localhost');
 
+        if ($settings->encryption === 'none') {
+            // Dev-only plaintext: do not upgrade opportunistically to a certificate we would then reject.
+            $transport->setAutoTls(false);
+        }
         if ($settings->encryption === 'starttls') {
             $transport->setRequireTls(true);
         }

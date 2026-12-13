@@ -60,6 +60,9 @@ class ComposeController extends Controller
             if (! empty($data['draft_id'])) {
                 $draft = EmailDraft::where('uuid', $data['draft_id'])->where('email_account_id', $account->id)->firstOrFail();
                 [$input, $reference] = $drafts->toComposeInput($draft);
+                // The dashboard edits and shows only the plain-text body. An agent may have stored
+                // HTML in the draft; never send content the owner did not see.
+                $input['body_html'] = null;
             } else {
                 $input = $data;
                 $mode = $data['mode'] ?? 'new';

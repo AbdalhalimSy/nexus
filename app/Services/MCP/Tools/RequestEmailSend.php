@@ -77,6 +77,9 @@ class RequestEmailSend extends McpTool
         if ($folder !== null) {
             $this->guard->authorize($agent, $account->uuid, 'can_read', $folder);
         }
+        if (($reference['mode'] ?? null) === 'forward' && ! empty($reference['include_attachments'])) {
+            $this->guard->authorize($agent, $account->uuid, 'can_read_attachments', $folder);
+        }
 
         if (trim((string) ($input['body_text'] ?? '')) === '' && trim((string) ($input['body_html'] ?? '')) === '' && ($reference['mode'] ?? 'new') === 'new') {
             throw new MailOperationException('A message body is required.');

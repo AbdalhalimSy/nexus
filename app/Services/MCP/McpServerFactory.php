@@ -4,7 +4,6 @@ namespace App\Services\MCP;
 
 use App\Security\AuditLogger;
 use App\Services\Email\MailReader;
-use App\Services\MCP\Tools;
 use App\Services\Permissions\AccessGuard;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\Facades\Cache;

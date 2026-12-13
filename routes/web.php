@@ -8,9 +8,11 @@ use App\Http\Controllers\Dashboard\AuthController;
 use App\Http\Controllers\Dashboard\ComposeController;
 use App\Http\Controllers\Dashboard\DraftController;
 use App\Http\Controllers\Dashboard\MailboxController;
+use App\Http\Controllers\Dashboard\OAuthConsentController;
 use App\Http\Controllers\Dashboard\OAuthController;
 use App\Http\Controllers\Dashboard\OverviewController;
 use App\Http\Controllers\Dashboard\SettingsController;
+use App\Http\Controllers\McpOAuthController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -78,6 +80,10 @@ Route::prefix('api')->middleware('throttle:dashboard')->group(function () {
 
         Route::get('audit-logs', [AuditLogController::class, 'index']);
 
+        Route::get('oauth-requests/{id}', [OAuthConsentController::class, 'show']);
+        Route::post('oauth-requests/{id}/approve', [OAuthConsentController::class, 'approve']);
+        Route::post('oauth-requests/{id}/deny', [OAuthConsentController::class, 'deny']);
+
         Route::get('settings', [SettingsController::class, 'show']);
         Route::put('settings', [SettingsController::class, 'update']);
         Route::put('settings/password', [SettingsController::class, 'password']);
@@ -89,6 +95,9 @@ Route::prefix('api')->middleware('throttle:dashboard')->group(function () {
         Route::delete('settings/two-factor', [SettingsController::class, 'disableTwoFactor']);
     });
 });
+
+// MCP client OAuth sign-in. The consent screen itself is the SPA page /connect/{id}.
+Route::get('oauth/authorize', [McpOAuthController::class, 'authorize'])->middleware('throttle:oauth')->name('mcp-oauth.authorize');
 
 Route::middleware('auth')->group(function () {
     Route::get('oauth/{provider}/redirect', [OAuthController::class, 'redirect'])->whereIn('provider', ['gmail', 'microsoft'])->name('oauth.redirect');

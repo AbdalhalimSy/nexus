@@ -5,6 +5,7 @@ namespace App\Services\Agents;
 use App\Models\Agent;
 use App\Models\AgentToken;
 use App\Security\AuditLogger;
+use App\Services\OAuth\McpOAuthServer;
 use App\Services\SettingsService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -83,6 +84,7 @@ class AgentService
     public function revokeToken(AgentToken $token): void
     {
         $token->forceFill(['revoked_at' => now()])->save();
+        app(McpOAuthServer::class)->revokeForAccessToken($token);
         $this->audit->owner('agent', 'token_revoked', 'success', ['agent' => $token->agent->uuid, 'token_prefix' => $token->token_prefix], severity: 'warning');
     }
 

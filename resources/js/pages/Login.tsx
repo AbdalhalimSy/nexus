@@ -22,10 +22,13 @@ export default function LoginPage() {
     const [useRecovery, setUseRecovery] = useState(false);
     const [stage, setStage] = useState<'password' | 'two-factor' | null>(null);
 
+    // Where to go after signing in: the page that sent us here (e.g. an OAuth consent screen).
+    const from = (location.state as { from?: string } | null)?.from;
+    const target = from && from.startsWith('/') && !from.startsWith('//') && from !== '/login' ? from : '/';
+
     const done = async () => {
         await qc.invalidateQueries({ queryKey: ['me'] });
-        const from = (location.state as { from?: string } | null)?.from;
-        navigate(from && from !== '/login' ? from : '/', { replace: true });
+        navigate(target, { replace: true });
     };
 
     const login = useMutation({
@@ -46,7 +49,7 @@ export default function LoginPage() {
     });
 
     if (loading) return null;
-    if (me?.authenticated) return <Navigate to="/" replace />;
+    if (me?.authenticated) return <Navigate to={target} replace />;
     const currentStage = stage ?? (me?.two_factor_pending ? 'two-factor' : 'password');
 
     const submit = (e: FormEvent) => {

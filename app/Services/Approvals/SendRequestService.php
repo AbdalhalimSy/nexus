@@ -10,7 +10,6 @@ use App\Models\User;
 use App\Security\AuditLogger;
 use App\Services\SettingsService;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -130,6 +129,8 @@ class SendRequestService
                 'approved_payload_hash' => $reviewedHash,
                 'approved_at' => now(),
                 'approved_by' => $owner->id,
+                // Give the agent a full window to send what was just approved.
+                'expires_at' => now()->addHours((int) config('nexus.approvals.expire_hours')),
                 'decision_note' => $note !== null ? Str::limit($note, 490) : null,
                 'updated_at' => now(),
             ]);

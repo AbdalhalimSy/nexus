@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\EmailDraft;
 use App\Models\SendRequest;
 use App\Services\Approvals\SendRequestService;
+use App\Services\OAuth\McpOAuthServer;
 use App\Services\SettingsService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
@@ -29,8 +30,9 @@ class Housekeeping extends Command
         $cacheRows = DB::table(config('cache.stores.database.table', 'cache'))->where('expiration', '<', time())->limit(5000)->delete();
 
         $orphans = $this->pruneOrphanAttachments();
+        $oauth = app(McpOAuthServer::class)->prune();
 
-        $this->info(sprintf('Expired %d, stuck→uncertain %d, audit pruned %d, cache rows %d, orphan files %d.', $swept['expired'], $swept['stuck'], $pruned, $cacheRows, $orphans));
+        $this->info(sprintf('Expired %d, stuck→uncertain %d, audit pruned %d, cache rows %d, orphan files %d, OAuth rows %d.', $swept['expired'], $swept['stuck'], $pruned, $cacheRows, $orphans, $oauth));
 
         return self::SUCCESS;
     }

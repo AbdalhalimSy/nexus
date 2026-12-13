@@ -37,7 +37,7 @@ function Stat({ label, value, sub, tone, to, delay }: { label: string; value: nu
                 {value}
             </p>
             {sub && <p className="mt-2 text-xs text-muted-foreground">{sub}</p>}
-            {to && <ArrowUpRight className="absolute end-4 top-4 size-4 text-muted-foreground/50 transition-colors group-hover:text-primary rtl:-scale-x-100" />}
+            {to && <ArrowUpRight className="absolute end-4 top-4 size-4 text-primary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 rtl:-scale-x-100" />}
         </div>
     );
     return to ? <Link to={to}>{body}</Link> : body;

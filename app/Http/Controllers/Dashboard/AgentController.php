@@ -10,7 +10,6 @@ use App\Models\AuditLog;
 use App\Models\EmailAccount;
 use App\Services\Agents\AgentService;
 use App\Services\Permissions\PermissionService;
-use App\Services\Permissions\AccessGuard;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -146,7 +145,7 @@ class AgentController extends Controller
 
     public function destroy(Request $request, Agent $agent): JsonResponse
     {
-        $request->validate(['confirm' => ['required', 'in:'.$agent->name]]);
+        $request->validate(['confirm' => ['required', Rule::in([$agent->name])]]);
         $this->agents->delete($agent);
 
         return response()->json(['deleted' => true]);

@@ -33,6 +33,31 @@ class HostGuard
     /**
      * Syntactic validation suitable for form validation (no DNS).
      */
+    /** @return list<int> */
+    public function imapPorts(): array
+    {
+        return $this->withDevPorts(config('nexus.mail.imap_ports'));
+    }
+
+    /** @return list<int> */
+    public function smtpPorts(): array
+    {
+        return $this->withDevPorts(config('nexus.mail.smtp_ports'));
+    }
+
+    /**
+     * @param  list<int>  $ports
+     * @return list<int>
+     */
+    private function withDevPorts(array $ports): array
+    {
+        if (! $this->allowPrivateHosts()) {
+            return $ports;
+        }
+
+        return array_values(array_unique([...$ports, ...config('nexus.mail.dev_ports', [])]));
+    }
+
     public function validateHostname(string $host): void
     {
         $host = strtolower(trim($host));
@@ -115,6 +140,14 @@ class HostGuard
                 return $this->isPublicIp($m[1]);
             }
             if ($normalized === '::' || $normalized === '::1') {
+                return false;
+            }
+            // 6to4 (2002::/16), Teredo (2001:0::/32), site-local (fec0::/10) and the deprecated
+            // IPv4-compatible form (::a.b.c.d / ::xxxx:xxxx) can tunnel to internal IPv4 space.
+            $bin = inet_pton($ip);
+            if (str_starts_with($normalized, '2002:') || substr($bin, 0, 4) === "\x20\x01\x00\x00"
+                || (ord($bin[0]) === 0xFE && (ord($bin[1]) & 0xC0) === 0xC0)
+                || substr($bin, 0, 12) === str_repeat("\x00", 12)) {
                 return false;
             }
             foreach (self::BLOCKED_V6_PREFIXES as $prefix) {

@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Security\AuditLogger;
 use App\Services\Agents\AgentAuthenticator;
 use App\Services\MCP\AgentContext;
+use App\Services\OAuth\McpOAuthServer;
 use App\Services\SettingsService;
 use Closure;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ class AuthenticateAgent
         private readonly AgentContext $context,
         private readonly AuditLogger $audit,
         private readonly SettingsService $settings,
+        private readonly McpOAuthServer $oauth,
     ) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -52,9 +54,16 @@ class AuthenticateAgent
                 $this->audit->system('security', 'mcp_auth_failed', 'denied', ['ip' => $request->ip()], 'warning');
             }
 
-            // No WWW-Authenticate challenge. A Bearer challenge makes clients such as
-            // mcp-remote abandon the supplied token and start OAuth discovery.
-            return $this->jsonRpcError(401, -32001, 'Missing or invalid agent credential.');
+            $response = $this->jsonRpcError(401, -32001, 'Missing or invalid agent credential.');
+
+            // Only with OAuth enabled: a Bearer challenge makes clients such as mcp-remote
+            // drop a static token and start OAuth discovery, which is the point here.
+            if ($this->oauth->enabled()) {
+                $error = $request->bearerToken() ? ', error="invalid_token"' : '';
+                $response->headers->set('WWW-Authenticate', 'Bearer resource_metadata="'.$this->oauth->protectedResourceMetadataUrl().'"'.$error);
+            }
+
+            return $response;
         }
 
         $this->context->set($token);

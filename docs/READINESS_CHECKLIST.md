@@ -7,6 +7,7 @@ Use this before connecting real mailboxes. The boxes under "Before production" a
 - [x] Dashboard: Overview, Email Accounts, Email Explorer, Connected Agents, Permissions, Approvals, Audit Logs, Settings
 - [x] Dark, light, and system theme; English plus an Arabic (RTL) starter dictionary
 - [x] Generic IMAP/SMTP with an SSRF guard, IP pinning, TLS verification, and timeouts
+- [x] Optional MCP OAuth 2.1 sign-in (PKCE, dynamic registration, owner consent) for hosted connectors
 - [x] Gmail and Microsoft 365 OAuth adapters. They stay idle until client ids are set
 - [x] Credentials encrypted at rest and omitted from the browser and from MCP responses
 - [x] MCP Streamable HTTP (official PHP SDK), 20 tools, no permanent deletion
@@ -32,6 +33,5 @@ Use this before connecting real mailboxes. The boxes under "Before production" a
 
 ## Not in this version
 
-- [ ] MCP OAuth 2.1, which hosted Claude and ChatGPT connectors require
 - [ ] A finished Arabic translation (the dictionary is a starter)
 - [ ] An external security review or penetration test

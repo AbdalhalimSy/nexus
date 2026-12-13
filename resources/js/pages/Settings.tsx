@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 interface SettingsResponse {
     settings: {
         mcp_enabled: boolean;
+        mcp_oauth_enabled: boolean;
         approval_expire_hours: number;
         agent_attachment_max_bytes: number;
         block_remote_images: boolean;
@@ -46,6 +47,7 @@ interface SettingsResponse {
         url: string;
         transport: string;
         auth: string;
+        oauth_metadata_url: string | null;
         protocol_versions: string[];
         session_storage: string;
         rate_limit_per_minute: number;
@@ -288,6 +290,15 @@ function DefaultsTab({ data }: { data: SettingsResponse }) {
                     </span>
                 </label>
                 <label className="flex items-start gap-3 text-sm">
+                    <Switch checked={s.mcp_oauth_enabled} onCheckedChange={(v) => setS({ ...s, mcp_oauth_enabled: v })} className="mt-0.5" />
+                    <span>
+                        Allow OAuth sign-in for MCP clients
+                        <span className="block text-xs text-muted-foreground">
+                            For hosted connectors (Claude.ai, ChatGPT and others) that cannot send a static token. Each connection waits for your approval on a consent screen and is bound to an agent you choose. Leave off if every client uses a bearer token: some clients switch to OAuth as soon as it is offered.
+                        </span>
+                    </span>
+                </label>
+                <label className="flex items-start gap-3 text-sm">
                     <Switch checked={s.block_remote_images} onCheckedChange={(v) => setS({ ...s, block_remote_images: v })} className="mt-0.5" />
                     <span>
                         Block remote images in the explorer
@@ -401,7 +412,7 @@ export default function SettingsPage() {
                                             <KeyValue label="Sessions">{q.data!.mcp.session_storage}</KeyValue>
                                             <KeyValue label="Rate limit" mono>{q.data!.mcp.rate_limit_per_minute}/min per credential</KeyValue>
                                             <KeyValue label="Allowed Host headers" mono>{q.data!.mcp.allowed_hosts.join(', ')}</KeyValue>
-                                            <KeyValue label="OAuth for MCP">Not implemented — bearer tokens only (see docs/MCP_CLIENT_SETUP.md)</KeyValue>
+                                            <KeyValue label="OAuth for MCP" mono={!!q.data!.mcp.oauth_metadata_url}>{q.data!.mcp.oauth_metadata_url ?? 'Off: bearer tokens only. Enable it under Security.'}</KeyValue>
                                         </dl>
                                     </CardContent>
                                 </Card>

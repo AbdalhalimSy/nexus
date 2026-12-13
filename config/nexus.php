@@ -21,6 +21,9 @@ return [
         'allow_private_hosts' => (bool) env('NEXUS_ALLOW_PRIVATE_MAIL_HOSTS', false),
         'imap_ports' => [993, 143],
         'smtp_ports' => [465, 587, 25, 2525],
+        // Extra IMAP/SMTP ports for a local test server (e.g. GreenMail on 3143/3025).
+        // Only honoured together with allow_private_hosts, so never in production.
+        'dev_ports' => array_values(array_filter(array_map('intval', explode(',', (string) env('NEXUS_DEV_MAIL_PORTS', ''))))),
         'max_attachment_bytes' => (int) env('NEXUS_MAX_ATTACHMENT_BYTES', 10 * 1024 * 1024),
         'max_total_outbound_attachment_bytes' => 20 * 1024 * 1024,
         'max_recipients' => 50,
@@ -37,6 +40,18 @@ return [
 
     'tokens' => [
         'prefix' => 'nxa_',
+    ],
+
+    // OAuth 2.1 sign-in for MCP clients that cannot send a static bearer token (hosted
+    // connectors). Off until the owner enables it in Settings. Access tokens are ordinary
+    // agent credentials with a short lifetime; refresh tokens rotate on every use.
+    'mcp_oauth' => [
+        'scope' => 'mcp',
+        'access_token_minutes' => (int) env('NEXUS_OAUTH_ACCESS_MINUTES', 60),
+        'refresh_token_days' => (int) env('NEXUS_OAUTH_REFRESH_DAYS', 30),
+        'code_seconds' => 300,
+        'request_minutes' => 15,
+        'max_clients' => 500,
     ],
 
     'oauth' => [

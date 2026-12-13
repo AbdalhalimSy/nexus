@@ -8,6 +8,7 @@ class SettingsService
 {
     public const DEFAULTS = [
         'mcp_enabled' => true,
+        'mcp_oauth_enabled' => false,
         'approval_expire_hours' => 72,
         'agent_attachment_max_bytes' => 5 * 1024 * 1024,
         'block_remote_images' => true,

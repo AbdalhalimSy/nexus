@@ -19,7 +19,7 @@ export interface Selection {
 }
 
 /** Makes already-sanitized HTML open links in a new tab; it is rendered in a sandbox without scripts or same-origin access. */
-function prepareHtml(html: string): string {
+function prepareHtml(html: string, remoteImages: boolean): string {
     const doc = new DOMParser().parseFromString(html, 'text/html');
     doc.querySelectorAll('a[href]').forEach((a) => {
         a.setAttribute('target', '_blank');
@@ -27,7 +27,7 @@ function prepareHtml(html: string): string {
     });
     const style =
         '<style>html{color-scheme:light}body{margin:20px;font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1f1d1a;background:#fff;word-wrap:break-word;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}blockquote{margin:0 0 0 8px;padding-left:10px;border-left:2px solid #ddd;color:#555}a{color:#8a5a12}</style>';
-    return `<!doctype html><html><head><meta charset="utf-8">${style}</head><body>${doc.body.innerHTML}</body></html>`;
+    return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:${remoteImages ? ' https:' : ''}; style-src 'unsafe-inline'">${style}</head><body>${doc.body.innerHTML}</body></html>`;
 }
 
 function threadMessages(payload: EmailThread | undefined): MessageSummary[] {
@@ -104,7 +104,7 @@ export function MessageReader({
         onError: (e) => toast.error(e.message),
     });
 
-    const srcDoc = useMemo(() => (q.data?.data.html ? prepareHtml(q.data.data.html) : null), [q.data]);
+    const srcDoc = useMemo(() => (q.data?.data.html ? prepareHtml(q.data.data.html, q.data.data.remote_images_loaded) : null), [q.data]);
 
     if (!selection) return <EmptyState title="Select a message" description="Message content is fetched on demand from the mail server and never stored by SAYA Nexus." icon={<Mail className="size-8" strokeWidth={1.25} />} />;
     if (q.isLoading) return <Loading label="Fetching message…" />;

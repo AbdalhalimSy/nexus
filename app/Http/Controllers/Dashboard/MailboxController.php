@@ -90,7 +90,7 @@ class MailboxController extends Controller
             }
         }
 
-        usort($messages, fn ($a, $b) => strcmp((string) $b['date'], (string) $a['date']));
+        usort($messages, fn ($a, $b) => (strtotime((string) $b['date']) ?: 0) <=> (strtotime((string) $a['date']) ?: 0));
 
         return response()->json(['messages' => $messages, 'errors' => $errors, 'per_account' => $per]);
     }

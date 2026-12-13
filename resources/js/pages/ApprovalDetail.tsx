@@ -14,7 +14,7 @@ import { addrList, bytes, formatDate } from '@/lib/format';
 import type { SendRequestDetail } from '@/lib/types';
 
 function htmlDoc(html: string) {
-    return `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:16px;font:14px/1.55 system-ui,sans-serif;color:#1f1d1a;background:#fff;overflow-wrap:anywhere}img{max-width:100%}</style></head><body>${html}</body></html>`;
+    return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><style>body{margin:16px;font:14px/1.55 system-ui,sans-serif;color:#1f1d1a;background:#fff;overflow-wrap:anywhere}img{max-width:100%}</style></head><body>${html}</body></html>`;
 }
 
 export default function ApprovalDetailPage() {

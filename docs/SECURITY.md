@@ -68,7 +68,7 @@ SAYA Nexus holds credentials for every connected mailbox and lets AI agents act 
 
 ## Known limitations
 
-- **No MCP OAuth.** Hosted connectors that require it won't work (see `MCP_CLIENT_SETUP.md`).
+- **MCP OAuth is opt-in and owner-approved.** With it on, anyone who reaches the server can register a client, but no client gets a token until the owner approves it on the consent screen while signed in. Read the consent screen before you allow: it shows where the sign-in returns to. See `MCP_CLIENT_SETUP.md`.
 - **Prompt injection** can still mislead an agent's reasoning and reads. Grant only the abilities you need and review approvals carefully.
 - **Trusted proxies are not configured.** If deployed behind a CDN or reverse proxy, `$request->ip()` (used in rate limits and audit logs) will be the proxy's IP until `trustProxies` is set for that proxy's address range. Do not trust `*`.
 - **Synchronous sends** depend on the host's PHP execution limit. A killed request mid-send becomes `uncertain`, not a duplicate.

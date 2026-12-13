@@ -83,18 +83,27 @@ Mailbox results carry a `security_notice`, and `read_email` places third-party c
 
 `2025-03-26`, `2025-06-18` and `2025-11-25` use the `initialize` handshake with an `Mcp-Session-Id`, bound to the agent. `2026-07-28` is stateless (`server/discover`, plus the `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers).
 
-## 5. OAuth limitation (read this)
+## 5. OAuth sign-in (optional, for hosted connectors)
 
-The MCP authorization spec expects remote servers to act as an **OAuth 2.1 protected resource**. That means publishing `/.well-known/oauth-protected-resource` and delegating to an authorization server that supports dynamic or pre-registered clients.
+Most clients take a bearer token, and that remains the default. Hosted connector UIs such as Claude.ai custom connectors and ChatGPT connectors cannot hold a static token: they expect the server to be an **OAuth 2.1 protected resource** as described in the MCP authorization spec. SAYA Nexus can act as one. The setting is **off by default**.
 
-**SAYA Nexus does not implement MCP OAuth yet.** Agents authenticate with owner-issued, hashed, revocable bearer tokens. In practice:
+**Turn it on:** Settings → General → Security defaults → *Allow OAuth sign-in for MCP clients*. `APP_URL` must be the public HTTPS address, because it becomes the OAuth issuer and the resource URL.
 
-- **Works:** clients that let you set a custom `Authorization` header, including Claude Code, Cursor, Codex CLI, and SDK/API-based agents.
-- **Does not work yet:** hosted connector UIs that only offer an OAuth sign-in flow, such as Claude.ai custom connectors and ChatGPT connectors. They will fail at the authorization step.
+**Connect:** in the client, add a connector with the MCP URL (`https://nexus.example.com/mcp`) and no token. The client opens a browser window, you sign in to SAYA Nexus if needed, and a consent screen asks whether to allow it and **which agent it acts as**: an existing agent, or a new one that starts with no mailbox access.
 
-A `401` is JSON-RPC and does **not** send `WWW-Authenticate`. `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/.well-known/openid-configuration` and `/register` return `404` JSON with no OAuth metadata. A Bearer challenge, or an HTML error on those paths, makes clients such as `mcp-remote` drop a working token and start dynamic client registration.
+![OAuth consent screen](media/oauth-consent.png)
 
-A bearer token is **not** full MCP OAuth compatibility, and this project does not claim otherwise. Adding OAuth would mean shipping protected-resource metadata, an authorization server (owner consent screen, PKCE, short-lived access tokens bound to an agent), and mapping each issued token to an agent's existing permissions.
+What the server implements:
+
+- `401` responses carry `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource"` (RFC 9728).
+- Authorization server metadata at `/.well-known/oauth-authorization-server` (RFC 8414) and dynamic client registration at `/oauth/register` (RFC 7591). Registration accepts public clients only, with `https`, loopback `http` or private-use scheme redirect URIs. It is rate limited and capped at 500 clients.
+- Authorization code grant with **mandatory PKCE S256**, exact redirect URI matching (any port for loopback), `state`, the `iss` response parameter (RFC 9207) and resource indicators (RFC 8707). There is no implicit or password grant.
+- Access tokens are ordinary agent credentials that expire after 60 minutes (`NEXUS_OAUTH_ACCESS_MINUTES`), so the agent's mailbox permissions, suspension, revocation, rate limits and send approvals all apply unchanged.
+- Refresh tokens rotate on every use and last 30 days (`NEXUS_OAUTH_REFRESH_DAYS`). Reusing an old refresh token or authorization code revokes what it issued.
+- Revoking the connection's credential on the agent page, or suspending or revoking the agent, ends the connection: the refresh token stops working too.
+- Every registration, consent, denial and token issue is in the audit log.
+
+**When to leave it off:** some token-based clients, such as `mcp-remote`, switch to the OAuth flow as soon as the server advertises it, even when you passed a token. With the setting off, `401` responses send no `WWW-Authenticate` header, and the discovery paths (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/.well-known/openid-configuration`, `/register`, `/oauth/register`, `/oauth/token`) return `404` JSON with no metadata, so those clients keep using their token.
 
 ## Troubleshooting
 

@@ -34,6 +34,9 @@ class EmailHtmlSanitizer
         $clean = (new HtmlSanitizer($config))->sanitize($html);
 
         // Strip CSS constructs that can fetch remote resources or execute legacy expressions.
+        // CSS escapes (\75rl) and image-set() are removed first so they cannot spell a fetch.
+        $clean = preg_replace_callback('/\sstyle="([^"]*)"/i', fn ($m) => ' style="'.preg_replace(['/\\\\/', '/image-set\s*\(/i'], ['', 'blocked('], $m[1]).'"', $clean) ?? '';
+
         return preg_replace(['/url\s*\(/i', '/expression\s*\(/i', '/@import/i', '/behavior\s*:/i'], ['blocked(', 'blocked(', '', 'blocked:'], $clean) ?? '';
     }
 

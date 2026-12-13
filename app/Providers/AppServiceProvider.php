@@ -35,6 +35,9 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('dashboard', fn (Request $request) => Limit::perMinute(240)->by('u:'.($request->user()?->id ?? $request->ip())));
 
+        RateLimiter::for('oauth', fn (Request $request) => Limit::perMinute(30)->by('oauth:'.$request->ip()));
+        RateLimiter::for('oauth-register', fn (Request $request) => [Limit::perMinute(10)->by('oreg:'.$request->ip()), Limit::perHour(20)->by('oreg-h:'.$request->ip())]);
+
         RateLimiter::for('mail-ops', fn (Request $request) => Limit::perMinute(60)->by('mail:'.($request->user()?->id ?? $request->ip())));
     }
 }

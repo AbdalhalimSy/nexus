@@ -132,7 +132,11 @@ class MailReader
                 'page' => $page,
                 'per_page' => $perPage,
                 'total' => $messages->total(),
-                'messages' => $messages->map(fn (MessageInterface $m) => $this->formatter->summary($m, $folder))->values()->all(),
+                // Servers answer FETCH in ascending order even when the page holds the newest UIDs,
+                // so order the page newest first here.
+                'messages' => $messages->map(fn (MessageInterface $m) => $this->formatter->summary($m, $folder))
+                    ->sortByDesc(fn (array $m) => [strtotime((string) ($m['date'] ?? '')) ?: 0, $m['uid'] ?? 0])
+                    ->values()->all(),
             ];
         });
     }
@@ -293,7 +297,7 @@ class MailReader
             return [
                 'folder' => $folder,
                 'root_uid' => $uid,
-                'messages' => $collected->sortBy('date')->take($max)->values()->all(),
+                'messages' => $collected->sortBy(fn ($m) => strtotime((string) ($m['date'] ?? '')) ?: 0)->take($max)->values()->all(),
                 'note' => 'Thread reconstructed from Message-ID/References headers within this folder; replies stored in other folders (e.g. Sent) are listed only if searched there.',
             ];
         });

@@ -31,7 +31,7 @@ class ImapClientFactory
         }
 
         try {
-            $endpoint = $this->hostGuard->resolve($settings->host, $settings->port, config('nexus.mail.imap_ports'));
+            $endpoint = $this->hostGuard->resolve($settings->host, $settings->port, $this->hostGuard->imapPorts());
         } catch (UnsafeHostException $e) {
             throw new MailOperationException($e->getMessage());
         }
@@ -40,7 +40,8 @@ class ImapClientFactory
             'host' => $endpoint->connectAddress(),
             'peer_name' => $endpoint->host,
             'port' => $endpoint->port,
-            'encryption' => $settings->encryption,
+            // 'none' is a dev-only plaintext option; ImapEngine expects no encryption value for plain TCP.
+            'encryption' => $settings->encryption === 'none' ? null : $settings->encryption,
             'username' => $settings->username,
             'password' => $settings->secret,
             'authentication' => $settings->authMode === 'oauth' ? 'oauth' : 'plain',

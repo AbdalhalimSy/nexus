@@ -143,4 +143,71 @@ class SendApprovalTest extends TestCase
         $copy->idempotency_key = 'other-key-123456';
         $copy->save();
     }
+
+    public function test_agent_html_is_sanitized_before_it_is_hashed(): void
+    {
+        [$agent, $token] = $this->agentWithToken();
+        $account = $this->account();
+        $this->grant($agent, $account, ['can_request_send']);
+
+        $response = $this->mcpCall($token, 'request_email_send', [
+            'account_id' => $account->uuid,
+            'to' => ['recipient@example.net'],
+            'subject' => 'Hello',
+            'body_text' => 'Hello there',
+            'body_html' => '<p>Hello</p><img src="https://tracker.example/p.gif?d=secret"><script>x()</script><div style="background:\\75rl(https://t.example/a)">x</div>',
+            'idempotency_key' => 'req-html-0001-abc',
+        ])->assertJsonPath('result.isError', false);
+
+        $html = SendRequest::where('uuid', $response->json('result.structuredContent.request_id'))->firstOrFail()->payload['html'];
+        $this->assertStringContainsString('<p>Hello</p>', $html);
+        $this->assertStringNotContainsString('tracker.example', $html);
+        $this->assertStringNotContainsString('<script', $html);
+        $this->assertStringNotContainsString('\\75rl', $html);
+        $this->assertStringNotContainsString('url(', $html);
+    }
+
+    public function test_forwarding_attachments_requires_attachment_access(): void
+    {
+        [$agent, $token] = $this->agentWithToken();
+        $account = $this->account();
+        $this->grant($agent, $account, ['can_read', 'can_request_send']);
+
+        $this->mcpCall($token, 'request_email_send', [
+            'account_id' => $account->uuid,
+            'mode' => 'forward',
+            'source_folder' => 'INBOX',
+            'source_uid' => 7,
+            'include_attachments' => true,
+            'to' => ['someone@example.net'],
+            'idempotency_key' => 'req-fwd-0001-abc',
+        ])->assertJsonPath('result.isError', true)
+            ->assertJsonPath('result.content.0.text', fn ($t) => str_contains($t, 'can_read_attachments'));
+    }
+
+    public function test_owner_sending_an_agent_draft_never_sends_its_hidden_html(): void
+    {
+        $this->mockSmtp(['outcome' => 'sent', 'smtp_response' => '250 OK', 'error' => null], 1);
+        [$agent, $token] = $this->agentWithToken();
+        $account = $this->account();
+        $this->grant($agent, $account, ['can_draft']);
+
+        $draftId = $this->mcpCall($token, 'create_email_draft', [
+            'account_id' => $account->uuid,
+            'to' => ['recipient@example.net'],
+            'subject' => 'Draft',
+            'body_text' => 'Visible text',
+            'body_html' => '<p>Something else entirely</p>',
+        ])->assertJsonPath('result.isError', false)->json('result.structuredContent.draft_id');
+
+        $this->actingAs($this->owner())->postJson('/api/compose', [
+            'account_id' => $account->uuid,
+            'draft_id' => $draftId,
+            'idempotency_key' => 'owner-draft-send-0001',
+        ])->assertOk();
+
+        $payload = SendRequest::latest('id')->firstOrFail()->payload;
+        $this->assertNull($payload['html']);
+        $this->assertStringContainsString('Visible text', $payload['text']);
+    }
 }

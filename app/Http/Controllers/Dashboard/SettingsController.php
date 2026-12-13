@@ -8,10 +8,10 @@ use App\Security\TwoFactor;
 use App\Services\Email\Providers\ProviderRegistry;
 use App\Services\MCP\McpServerFactory;
 use App\Services\SettingsService;
+use Composer\InstalledVersions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -34,7 +34,7 @@ class SettingsController extends Controller
                 'debug' => (bool) config('app.debug'),
                 'php_version' => PHP_VERSION,
                 'laravel_version' => app()->version(),
-                'mcp_sdk_version' => \Composer\InstalledVersions::getPrettyVersion('mcp/sdk'),
+                'mcp_sdk_version' => InstalledVersions::getPrettyVersion('mcp/sdk'),
                 'session_secure_cookie' => (bool) config('session.secure'),
                 'session_encrypt' => (bool) config('session.encrypt'),
                 'session_lifetime_minutes' => (int) config('session.lifetime'),
@@ -46,7 +46,8 @@ class SettingsController extends Controller
             'mcp' => [
                 'url' => url(config('nexus.mcp.path')),
                 'transport' => 'Streamable HTTP (POST; JSON responses). Standalone GET SSE stream not offered.',
-                'auth' => 'Authorization: Bearer <agent token>',
+                'auth' => $this->settings->get('mcp_oauth_enabled') ? 'Authorization: Bearer <agent token>, or OAuth 2.1 sign-in (PKCE)' : 'Authorization: Bearer <agent token>',
+                'oauth_metadata_url' => $this->settings->get('mcp_oauth_enabled') ? rtrim((string) config('app.url'), '/').'/.well-known/oauth-protected-resource' : null,
                 'protocol_versions' => ['2025-03-26', '2025-06-18', '2025-11-25', '2026-07-28 (stateless)'],
                 'session_storage' => 'MySQL (database cache store), per-agent namespace',
                 'rate_limit_per_minute' => (int) config('nexus.mcp.rate_limit_per_minute'),
@@ -60,6 +61,7 @@ class SettingsController extends Controller
     {
         $data = $request->validate([
             'mcp_enabled' => ['sometimes', 'boolean'],
+            'mcp_oauth_enabled' => ['sometimes', 'boolean'],
             'approval_expire_hours' => ['sometimes', 'integer', 'min:1', 'max:720'],
             'agent_attachment_max_bytes' => ['sometimes', 'integer', 'min:0', 'max:'.config('nexus.mail.max_attachment_bytes')],
             'block_remote_images' => ['sometimes', 'boolean'],
