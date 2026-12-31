@@ -4,7 +4,7 @@ return [
 
     'name' => 'SAYA Nexus',
     'description' => 'Personal AI Connectivity Hub',
-    'version' => '1.1.0',
+    'version' => '1.1.1',
 
     'mcp' => [
         'path' => 'mcp',
