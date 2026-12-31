@@ -76,7 +76,7 @@ All names, companies and messages in these screenshots are fictional.
 
 ## Requirements
 
-- PHP 8.3+ (8.4 used in development) with `openssl`, `pdo_mysql`, `mbstring`, `intl`, `fileinfo`, `iconv`, `dom`, `sodium`, `curl`
+- PHP 8.4.1+ with `openssl`, `pdo_mysql`, `mbstring`, `intl`, `fileinfo`, `iconv`, `dom`, `sodium`, `curl`
 - Composer 2
 - MySQL 8+ or MariaDB 10.6+
 - Node.js 20+ only on the machine that builds the frontend

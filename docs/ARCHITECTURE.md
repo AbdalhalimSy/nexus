@@ -20,7 +20,7 @@ OAuth providers ──────redirect────────────�
 
 | Layer | Technology |
 | --- | --- |
-| Backend | Laravel 13, PHP 8.3+ (developed on 8.4) |
+| Backend | Laravel 13, PHP 8.4.1+ |
 | Frontend | React 19 + TypeScript, Vite, Tailwind CSS v4, shadcn/ui, TanStack Query |
 | Database | MySQL 8+ (sessions, cache and MCP sessions also live in MySQL) |
 | IMAP | `directorytree/imapengine` over a custom TLS stream pinned to a vetted IP |
@@ -41,9 +41,12 @@ app/
   Http/Middleware/SecurityHeaders.php    CSP (nonce), frame/nosniff/referrer/permissions headers
   Security/HostGuard.php        SSRF guard: hostname rules, DNS vetting, port allowlists
   Security/AuditLogger.php      Audit trail with secret redaction
-  Services/Email/               ImapConnector, MailReader, MailboxActions, MessageComposer,
-                                SmtpSender, HtmlSanitizer, provider adapters (IMAP, Google, Microsoft)
-  Services/Agents/              AgentService (lifecycle, tokens), PermissionResolver (default deny)
+  Security/EmailHtmlSanitizer.php  Server-side allowlist for HTML email
+  Services/Email/               MailReader (read, search, flags, move), ComposeService, MessageComposer,
+                                SmtpSender, IP-pinned IMAP client, provider adapters (IMAP, Google, Microsoft)
+  Services/Agents/              AgentService (lifecycle, tokens), AgentAuthenticator
+  Services/Permissions/         AccessGuard (default deny), PermissionService (grants)
+  Services/OAuth/               McpOAuthServer (optional OAuth sign-in for MCP clients)
   Services/Approvals/           SendRequestService, SendExecutor, PayloadCanonicalizer
   Services/MCP/                 McpServerFactory, per-agent session store, 20 tools
 resources/js/                   React SPA (pages/, components/, lib/)
@@ -103,7 +106,7 @@ agent: request_email_send ─▶ pending ──owner approves exact hash──�
 
 ### Permissions
 
-`PermissionResolver` grants nothing unless an explicit `agent_account_permissions` row exists for an **active** agent and an **enabled** account. Abilities:
+`AccessGuard` grants nothing unless an explicit `agent_account_permissions` row exists for an **active** agent and an **enabled** account. Abilities:
 
 - `can_read`, `can_search`, `can_draft`, `can_request_send`, `can_execute_approved_send`, `can_mark`, `can_move`, `can_read_attachments`
 - an optional folder allowlist

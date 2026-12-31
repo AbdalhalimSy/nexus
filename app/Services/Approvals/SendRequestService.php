@@ -51,7 +51,7 @@ class SendRequestService
                 'idempotency_key' => $idempotencyKey,
                 'idempotency_scope' => $scope,
                 'summary' => $this->summary($payload),
-                'expires_at' => now()->addHours(max(1, (int) $this->settings->get('approval_expire_hours'))),
+                'expires_at' => now()->addHours($this->expireHours()),
             ]);
         } catch (UniqueConstraintViolationException) {
             // Concurrent duplicate with the same idempotency key won the race.
@@ -130,7 +130,7 @@ class SendRequestService
                 'approved_at' => now(),
                 'approved_by' => $owner->id,
                 // Give the agent a full window to send what was just approved.
-                'expires_at' => now()->addHours((int) config('nexus.approvals.expire_hours')),
+                'expires_at' => now()->addHours($this->expireHours()),
                 'decision_note' => $note !== null ? Str::limit($note, 490) : null,
                 'updated_at' => now(),
             ]);
@@ -200,6 +200,11 @@ class SendRequestService
             ->update(['status' => 'uncertain', 'last_error' => 'Delivery process did not report an outcome.', 'updated_at' => now()]);
 
         return ['expired' => $expired, 'stuck' => $stuck];
+    }
+
+    private function expireHours(): int
+    {
+        return max(1, (int) $this->settings->get('approval_expire_hours'));
     }
 
     private function findIdempotent(string $scope, string $key): ?SendRequest

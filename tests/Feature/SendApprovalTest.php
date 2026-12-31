@@ -77,6 +77,20 @@ class SendApprovalTest extends TestCase
         $this->postJson("/api/approvals/{$request->uuid}/approve", ['payload_hash' => $request->payload_hash])->assertStatus(422);
     }
 
+    public function test_approval_window_follows_the_owner_setting_and_falls_back_to_config(): void
+    {
+        $this->freezeSecond();
+        config(['nexus.approvals.expire_hours' => 10]);
+        [, , , $request] = $this->setUpAgentRequest();
+        $this->assertEquals(now()->addHours(10), $request->expires_at);
+
+        $this->actingAs($this->owner());
+        $this->putJson('/api/settings', ['approval_expire_hours' => 5])->assertOk();
+        $this->postJson("/api/approvals/{$request->uuid}/approve", ['payload_hash' => $request->payload_hash, 'send_now' => false])->assertOk();
+
+        $this->assertEquals(now()->addHours(5), $request->refresh()->expires_at);
+    }
+
     public function test_payload_is_immutable_once_requested(): void
     {
         [, , , $request] = $this->setUpAgentRequest();

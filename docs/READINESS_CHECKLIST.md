@@ -20,7 +20,7 @@ Use this before connecting real mailboxes. The boxes under "Before production" a
 
 - [ ] `php artisan test` passes on a dedicated database (`saya_nexus_testing`)
 - [ ] `npm run build:herd` passes and the uploaded bundle has no source maps and no secrets
-- [ ] PHP 8.3+ and the extensions in [shared hosting](SHARED_HOSTING_COMPATIBILITY.md) are the ones serving the site
+- [ ] PHP 8.4.1+ and the extensions in [shared hosting](SHARED_HOSTING_COMPATIBILITY.md) are the ones serving the site
 - [ ] Outbound TLS to the mail hosts you will use succeeds from the server
 - [ ] `Authorization` reaches PHP (`/mcp` without a token is JSON 401)
 - [ ] Only `public/` is on the web. `/.env`, `/.git`, `/vendor`, and `/storage` are not

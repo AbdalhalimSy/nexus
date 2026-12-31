@@ -1,6 +1,6 @@
 # Deployment
 
-SAYA Nexus runs on PHP 8.3+ and MySQL or MariaDB. Build the frontend on your own machine (`npm run build:herd`) and upload `public/build`. The server does not need Node, Redis, a queue worker, or a process supervisor.
+SAYA Nexus runs on PHP 8.4.1+ and MySQL or MariaDB. Build the frontend on your own machine (`npm run build:herd`) and upload `public/build`. The server does not need Node, Redis, a queue worker, or a process supervisor.
 
 ## Document root
 
@@ -62,6 +62,8 @@ Use the same PHP binary that serves the site. On cPanel the account's default `p
 
 `scripts/deploy.sh` builds the assets locally, uploads them, and fast-forwards the server. Copy `deploy/host.env.example` to `deploy/host.env` and set the SSH host and the public URL. The script stops unless the git working tree is clean and `HEAD` matches `origin/main`.
 
+Before it changes anything, the script writes a random file to `public/` on the server and reads it back from the public URL, so a deploy cannot go to a directory the site no longer uses. Run `scripts/deploy.sh --check` to do only that, for example after moving the site.
+
 On the server it turns maintenance mode on, pulls, installs PHP dependencies without dev packages, runs migrations, swaps `public/build`, fixes permissions inside `public/`, rebuilds the caches, and turns maintenance mode off again if a step fails. Ship additive migrations. Back up the database before a migration that changes or drops data.
 
 ## cPanel and LiteSpeed notes
@@ -69,7 +71,7 @@ On the server it turns maintenance mode on, pulls, installs PHP dependencies wit
 These showed up on CloudLinux with LiteSpeed and are worth checking on a similar host:
 
 - Default ACLs can create files as `660` and directories as `771`, so the web server cannot read `public/`. `./public` needs to be `755` for directories and `644` for files. The deploy script re-applies that. Leave everything outside `public/` unreadable by other users.
-- `/.well-known/acme-challenge/` is often served as files, ignoring `.htaccess`. Those two directories need their default ACL removed or renewal fails with a permission error. Do not delete them if your certificate client writes there.
+- `/.well-known/acme-challenge/` is often served as files, ignoring `.htaccess`. Those two directories need their default ACL removed or renewal fails with a permission error. Do not delete them if your certificate client writes there. If you change the document root, point the certificate client's webroot at the new one too, or renewal fails without any visible error.
 - Some accounts have no `rsync`. The deploy script sends the asset build as a tarball over SSH.
 - If nothing sits in front of PHP, the client IP that PHP sees is the visitor. Leave Laravel's trusted proxies unset. If you later add a reverse proxy, trust only that proxy's addresses, never `*`.
 

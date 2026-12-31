@@ -6,7 +6,7 @@ SAYA Nexus is built for a normal PHP host. One CloudLinux account running LiteSp
 
 | Requirement | Why |
 | --- | --- |
-| PHP **8.3+** (8.4 used in development) | Laravel 13 minimum |
+| PHP **8.4.1+** | Minimum of the Symfony 8 components |
 | Extensions: `openssl`, `pdo_mysql`, `mbstring`, `intl`, `fileinfo`, `iconv`, `dom`, `ctype`, `tokenizer`, `xml`, `sodium` | Laravel, IMAP TLS streams, MIME handling |
 | `proc_open` / `exec` | **Not required at runtime** |
 | PHP IMAP extension (`ext-imap`) | **Not required.** IMAP is pure PHP (`directorytree/imapengine`) |

@@ -22,7 +22,9 @@ class SettingsService
     {
         if ($this->cache === null) {
             $stored = Setting::query()->pluck('value', 'key')->all();
-            $this->cache = array_merge(self::DEFAULTS, array_intersect_key($stored, self::DEFAULTS));
+            // NEXUS_APPROVAL_EXPIRE_HOURS is the default until the owner saves a value in Settings.
+            $defaults = ['approval_expire_hours' => (int) config('nexus.approvals.expire_hours')] + self::DEFAULTS;
+            $this->cache = array_merge($defaults, array_intersect_key($stored, self::DEFAULTS));
         }
 
         return $this->cache;

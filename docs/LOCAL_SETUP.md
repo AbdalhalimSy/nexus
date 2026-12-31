@@ -1,6 +1,6 @@
 # Local Setup
 
-Tested on macOS with Laravel Herd (PHP 8.4), MySQL 9 and Node 22+. Any PHP 8.3+ with the extensions below works.
+Tested on macOS with Laravel Herd (PHP 8.4), MySQL 9 and Node 22+. Any PHP 8.4.1+ with the extensions below works.
 
 ## Just want to look around?
 
@@ -8,7 +8,7 @@ Tested on macOS with Laravel Herd (PHP 8.4), MySQL 9 and Node 22+. Any PHP 8.3+ 
 
 ## Requirements
 
-- PHP 8.3+ with `openssl`, `pdo_mysql`, `mbstring`, `intl`, `fileinfo`, `iconv`, `dom`, `sodium`, `curl`
+- PHP 8.4.1+ with `openssl`, `pdo_mysql`, `mbstring`, `intl`, `fileinfo`, `iconv`, `dom`, `sodium`, `curl`
 - Composer 2
 - MySQL 8+ or MariaDB 10.6+
 - Node.js 20+ and npm (build only)
@@ -82,6 +82,7 @@ php artisan test
 | Suite | Covers |
 | --- | --- |
 | `Unit/HostGuardTest` | Private/reserved ranges, IP literals, internal names, DNS-rebinding, port allowlist, IP pinning |
+| `Unit/PinnedImapConnectionTest` | IMAP dials the vetted IP and verifies the certificate against the hostname |
 | `Feature/DashboardSecurityTest` | API auth, login, rate limiting, credential encryption at rest and non-exposure, SSRF and plaintext rejection, security headers |
 | `Feature/McpEndpointTest` | 401 without token, handshake + 20 tools, cross-agent session isolation, default deny, uniform not-found, per-ability enforcement, read-only override, token rotation/suspension/revocation, hashed tokens, kill switch, Host allowlist |
 | `Feature/SendApprovalTest` | Pending by default, idempotent replay/conflict, exact-hash approval, immutability, exactly-once send, uncertain never auto-retried, rejection, unique Message-ID |
